@@ -267,13 +267,37 @@ input:focus-visible,select:focus-visible{box-shadow:0 0 0 4px color-mix(in srgb,
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--c) 55%,transparent)}50%{box-shadow:0 0 0 10px transparent}}
 .btn.ready{animation:pulse 1.4s infinite}
 @media (prefers-reduced-motion:reduce){.btn.ready{animation:none}.lockbar span{transition:none}}
+.acc{border:1.5px solid var(--line);border-radius:18px;margin-bottom:10px;background:var(--surface);overflow:hidden}
+.acc.open{border-color:var(--c);box-shadow:0 8px 22px color-mix(in srgb,var(--c) 18%,transparent)}
+.ah{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:flex;align-items:center;gap:12px;padding:12px 14px}
+.ah:focus-visible{outline:3px solid var(--c);outline-offset:-3px}
+.ai{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:1.15rem;background:var(--bg)}
+.at{flex:1;min-width:0;display:flex;flex-direction:column}
+.at b{font-size:1.02rem}
+.at small{color:var(--muted);font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ac{color:var(--muted)}
+.ab{padding:2px 14px 14px;border-top:1.5px solid var(--line)}
+.ab .lbl2{margin-top:12px}
+.gs{background:var(--bg);border-radius:16px;padding:10px;margin-top:10px}
+.gh{display:flex;align-items:center;gap:8px}
+.gn{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:var(--ink);background:var(--c5)}
+.gs input.sn,.gs input.sd{width:100%}
+.gs input.sd{margin-top:8px}
+.seg{display:flex;gap:6px;margin-top:6px}
+.seg button{all:unset;box-sizing:border-box;flex:1;text-align:center;cursor:pointer;padding:9px 4px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-size:.88rem}
+.seg button[aria-pressed="true"]{background:var(--text);color:var(--surface);border-color:var(--text);font-weight:700}
+.seg button:focus-visible{outline:3px solid var(--c)}
+input[type=range]{width:100%;padding:0;accent-color:var(--c5);margin-top:6px}
+textarea{width:100%;font:inherit;font-size:.9rem;padding:10px 12px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);color:var(--text);resize:vertical;direction:ltr;text-align:left;margin-top:6px}
+.ab input:not([type=checkbox]):not([type=range]){width:100%}
+.ab .row input{width:auto}
 @media (prefers-reduced-motion:reduce){.card,.btn{transition:none}.card:active,.btn:active{transform:none}}
 </style>
 </head>
 <body>
 <main>
   <div id="home">
-  <div class="top"><div class="brand"><span class="logo" aria-hidden="true">🎮</span><div><h1>ركن الألعاب</h1><p class="tag">ألعاب جماعية للموبايل</p></div></div><button class="gear" id="gear" aria-label="الإعدادات">⚙️</button></div>
+  <div class="top"><div class="brand"><span class="logo" aria-hidden="true">🎮</span><div><h1 id="hT">ركن الألعاب</h1><p class="tag" id="hG">ألعاب جماعية للموبايل</p></div></div><button class="gear" id="gear" aria-label="الإعدادات">⚙️</button></div>
   <p class="sub">اضغط على لعبة للبدء، وعلامة i للشرح</p>
 
   <div class="grid" id="grid"></div>
@@ -370,12 +394,14 @@ function setupView(title,extra,goLabel,ok,msg,redo,go){
 
 /* لعبة 1: الغمازة */
 var W={res:null,shown:false,idx:0,reveal:false,doneAt:0,timer:null};
+function lockMs(){return (typeof S.lock==='number'?S.lock:2)*60000}
+function lockWord(){var m=S.lock;return m===1?'دقيقة':(m===2?'دقيقتين':m+' دقايق')}
 function fmt(ms){var t=Math.ceil(ms/1000),m=Math.floor(t/60);t=t%60;return m+':'+(t<10?'0':'')+t}
 function revHtml(){
   if(!W.doneAt)W.doneAt=Date.now();
-  var left=Math.max(0,120000-(Date.now()-W.doneAt));
+  var left=Math.max(0,lockMs()-(Date.now()-W.doneAt));
   if(left<=0)return '<button class="btn full ready" id="rev">✅ اتفتح! اكشفوا الأسماء</button>';
-  return '<button class="btn alt full" id="revt" disabled>🔒 اكشفوا الأسماء بعد <span id="cd">'+fmt(left)+'</span></button><div class="lockbar"><span id="lb" style="width:'+Math.round((120000-left)/1200)+'%"></span></div><p class="hint" style="text-align:center">بيتفتح بعد دقيقتين عشان آخر لاعب</p>';
+  return '<button class="btn alt full" id="revt" disabled>🔒 اكشفوا الأسماء بعد <span id="cd">'+fmt(left)+'</span></button><div class="lockbar"><span id="lb" style="width:'+Math.round((lockMs()-left)/(lockMs()/100))+'%"></span></div><p class="hint" style="text-align:center">بيتفتح بعد '+lockWord()+' عشان آخر لاعب</p>';
 }
 function drawWink(){
   var a=bagPick('wa',N),b=bagPick('wb',N,a);
@@ -412,9 +438,9 @@ function renderWink(){
     W.timer=setInterval(function(){
       var e=q('cd');
       if(!e||!q('revt')||stage.dataset.scr!=='wink'){clearInterval(W.timer);W.timer=null;return}
-      var left=Math.max(0,120000-(Date.now()-W.doneAt));
+      var left=Math.max(0,lockMs()-(Date.now()-W.doneAt));
       if(left<=0){clearInterval(W.timer);W.timer=null;beep(880,0.12);renderWink();return}
-      e.textContent=fmt(left);var lb=q('lb');if(lb)lb.style.width=Math.round((120000-left)/1200)+'%';
+      e.textContent=fmt(left);var lb=q('lb');if(lb)lb.style.width=Math.round((lockMs()-left)/(lockMs()/100))+'%';
     },500);
   }
   on('again',function(){drawWink();renderWink()});
@@ -458,18 +484,18 @@ function startRound(){
 }
 function lockHtml(S,lab){
   if(!S.doneAt)S.doneAt=Date.now();
-  var left=Math.max(0,120000-(Date.now()-S.doneAt));
+  var left=Math.max(0,lockMs()-(Date.now()-S.doneAt));
   if(left<=0)return '<button class="btn full ready" id="rev">✅ اتفتح! '+lab+'</button>';
-  return '<button class="btn alt full" id="revt" disabled>🔒 '+lab+' بعد <span id="cd">'+fmt(left)+'</span></button><div class="lockbar"><span id="lb" style="width:'+Math.round((120000-left)/1200)+'%"></span></div><p class="hint" style="text-align:center">بيتفتح بعد دقيقتين عشان آخر لاعب</p>';
+  return '<button class="btn alt full" id="revt" disabled>🔒 '+lab+' بعد <span id="cd">'+fmt(left)+'</span></button><div class="lockbar"><span id="lb" style="width:'+Math.round((lockMs()-left)/(lockMs()/100))+'%"></span></div><p class="hint" style="text-align:center">بيتفتح بعد '+lockWord()+' عشان آخر لاعب</p>';
 }
 function lockTimer(S,tok,again){
   if(!q('revt')||S.timer)return;
   S.timer=setInterval(function(){
     var e=q('cd');
     if(!e||!q('revt')||stage.dataset.scr!==tok){clearInterval(S.timer);S.timer=null;return}
-    var left=Math.max(0,120000-(Date.now()-S.doneAt));
+    var left=Math.max(0,lockMs()-(Date.now()-S.doneAt));
     if(left<=0){clearInterval(S.timer);S.timer=null;beep(880,0.12);again();return}
-    e.textContent=fmt(left);var lb=q('lb');if(lb)lb.style.width=Math.round((120000-left)/1200)+'%';
+    e.textContent=fmt(left);var lb=q('lb');if(lb)lb.style.width=Math.round((lockMs()-left)/(lockMs()/100))+'%';
   },500);
 }
 function renderImp(){
@@ -788,6 +814,7 @@ function simil(w,pool){
   return hard.concat([far.length?far[0]:cand[cand.length-1]]);
 }
 function mk(x){
+  if(x.custom){x.o=(x.o&&x.o.length>=3)?x.o.slice(0,3):(/^\d+$/.test(x.a)?numOpts(x.a,false):null);return}
   var A=x.a,Q=x.q,t=x.t,o=null,r;
   if(t===0||t===3)o=simil(A,QWP);
   else if(t===4||(t===5&&/^\d+$/.test(A)))o=numOpts(A,Q.indexOf('سنة')>-1);
@@ -834,6 +861,7 @@ function qItems(t){
   }
   if(t===5){
     QGEN.forEach(function(x){a.push({t:5,q:x[0],a:x[1],o:x[2]})});
+    S.qs.forEach(function(x){a.push({t:5,q:x.q,a:x.a,o:x.o||null,custom:1})});
     var cp=QCAP.map(function(x){return x[1]});
     QCAP.forEach(function(x){a.push({t:5,q:'إيه عاصمة '+x[0]+'؟',a:x[1],o:shuf(cp.filter(function(y){return y!==x[1]})).slice(0,2)})});
     var cu=QCUR.map(function(x){return x[1]}).filter(function(y,i,r){return r.indexOf(y)===i});
@@ -845,7 +873,7 @@ function qItems(t){
   });
   a.forEach(mk);
   var seen={};
-  return a.filter(function(x){var k=x.q+'|'+x.a;if(seen[k])return false;seen[k]=1;var z=x.q+' '+x.a;if(x.t>0&&EZ.some(function(e){return z.indexOf(e)>-1}))return false;return true});
+  return a.filter(function(x){var k=x.q+'|'+x.a;if(seen[k])return false;seen[k]=1;var z=x.q+' '+x.a;if(x.t>0&&!x.custom&&EZ.some(function(e){return z.indexOf(e)>-1}))return false;return true});
 }
 function nextQ(){
   var Q=K.q,n=QT.length,c=null;
@@ -913,13 +941,13 @@ function renderCasino(){
     return;
   }
   var nm=K.names,win=-1;
-  K.sc.forEach(function(v,i){if(v>=10&&(win<0||v>K.sc[win]))win=i});
+  K.sc.forEach(function(v,i){if(v>=S.target&&(win<0||v>K.sc[win]))win=i});
   var mx=Math.max.apply(null,K.sc);
   stage.classList.add('play');
   h='<div class="ref">📱 ادّي الموبايل للحكم</div><ul class="sb">'
    +nm.map(function(n,i){return '<li'+(K.sc[i]===mx&&mx>0?' class="lead"':'')+'><b class="sbn">'+esc(n)+'</b><button class="sm p" dir="ltr" data-i="'+i+'" data-d="1">+1</button><button class="sm" dir="ltr" data-i="'+i+'" data-d="-1">−1</button><span class="sbs" dir="ltr">'+K.sc[i]+'</span></li>'}).join('')
    +'</ul>'+(win>-1?'<div class="win">🏆 '+esc(nm[win])+' كسب!</div>':'')
-   +'<div class="mini"><span>الهدف: 10 نقاط</span><span><button class="lnk" id="kreset">صفّر</button> <button class="lnk" id="kback">تعديل الأسماء</button></span></div>'
+   +'<div class="mini"><span>الهدف: '+S.target+' نقاط</span><span><button class="lnk" id="kreset">صفّر</button> <button class="lnk" id="kback">تعديل الأسماء</button></span></div>'
    +qHtml();
   stage.innerHTML=h;
   stage.querySelectorAll('.sm').forEach(function(b){b.onclick=function(){K.sc[+b.dataset.i]+=+b.dataset.d;renderCasino()}});
@@ -950,6 +978,7 @@ q("back").onclick=function(){q("page").hidden=true;q("home").hidden=false;window
 function buildHome(){
 grid.innerHTML='';
 games.forEach(function(g,i){
+  if(S.hidden[i])return;
   var b=document.createElement("button");
   b.className="card";b.style.setProperty("--c",g.c);b.setAttribute("aria-pressed","false");
   b.innerHTML='<span class="badge">'+(i+1)+'</span><div class="txt"><h2>'+g.n+'</h2><p>'+(g.d||'لعبة فاضية لحد ما نحدد تفاصيلها')+'</p></div>';
@@ -963,13 +992,25 @@ games.forEach(function(g,i){
   var inf=document.createElement("button");inf.className="info";inf.textContent="i";inf.setAttribute("aria-label","إزاي بتتلعب "+g.n);inf.onclick=function(){openSheet(g)};t.appendChild(inf);
   grid.appendChild(t);
 });
+if(!grid.children.length)grid.innerHTML='<p class="hint">كل الألعاب مخفية. فعّلها من ⚙️ الإعدادات.</p>';
 }
 
 /* الإعدادات */
-var GAMES0=games.map(function(g){return{n:g.n,c:g.c}});
+var GAMES0=games.map(function(g){return{n:g.n,c:g.c,d:g.d}});
 var LG0=JSON.parse(JSON.stringify(LG)),CATS0=JSON.parse(JSON.stringify(CATS));
-var S={names:[],colors:[],players:[],words:[],sound:true};
-try{var raw=JSON.parse(localStorage.getItem('hub-settings')||'null');if(raw&&typeof raw==='object'){S.names=raw.names||[];S.colors=raw.colors||[];S.players=raw.players||[];S.words=raw.words||[];if(raw.sound===false)S.sound=false}}catch(e){}
+function defS(){return{names:[],descs:[],hidden:[],players:[],words:[],qs:[],sound:true,vol:100,lock:2,target:10,title:'',tag:''}}
+var S=defS();
+function loadS(raw){
+  if(!raw||typeof raw!=='object')return;
+  ['names','descs','hidden','players','words','qs'].forEach(function(k){if(Array.isArray(raw[k]))S[k]=raw[k]});
+  if(typeof raw.sound==='boolean')S.sound=raw.sound;
+  if(typeof raw.vol==='number')S.vol=Math.min(200,Math.max(20,raw.vol));
+  if(typeof raw.lock==='number')S.lock=raw.lock;
+  if(typeof raw.target==='number')S.target=raw.target;
+  if(typeof raw.title==='string')S.title=raw.title.slice(0,24);
+  if(typeof raw.tag==='string')S.tag=raw.tag.slice(0,40);
+}
+try{loadS(JSON.parse(localStorage.getItem('hub-settings')||'null'))}catch(e){}
 function saveS(){try{localStorage.setItem('hub-settings',JSON.stringify(S))}catch(e){}}
 function applySettings(){
   LG=JSON.parse(JSON.stringify(LG0));CATS=JSON.parse(JSON.stringify(CATS0));
@@ -980,50 +1021,64 @@ function applySettings(){
     if(c[1].indexOf(p.n)<0)c[1].push(p.n);
   });
   S.words.forEach(function(w){var c=CATS[w.cat];if(c&&c.w.indexOf(w.w)<0)c.w.push(w.w)});
-  games.forEach(function(g,i){g.n=S.names[i]||GAMES0[i].n;g.c=S.colors[i]||GAMES0[i].c});
+  games.forEach(function(g,i){g.n=S.names[i]||GAMES0[i].n;g.d=S.descs[i]||GAMES0[i].d});
+  q('hT').textContent=S.title||'ركن الألعاب';q('hG').textContent=S.tag||'ألعاب جماعية للموبايل';
   buildHome();
 }
-var SW=['#e58f86','#e6b36a','#79bb98','#78a4dc','#ab95d9','#e48db4','#62bfc6'];
-var ST={confirm:false};
+var ST={confirm:false,open:'games',msg:''};
+function sec(id,ic,title,sum,body){
+  var o=ST.open===id;
+  return '<div class="acc'+(o?' open':'')+'"><button class="ah" data-a="'+id+'" aria-expanded="'+o+'"><span class="ai">'+ic+'</span><span class="at"><b>'+title+'</b><small>'+sum+'</small></span><span class="ac">'+(o?'▴':'▾')+'</span></button>'+(o?'<div class="ab">'+body+'</div>':'')+'</div>';
+}
+function segHtml(id,opts,cur){return '<div class="seg" data-s="'+id+'">'+opts.map(function(o){return '<button data-v="'+o[0]+'" aria-pressed="'+(cur===o[0])+'">'+o[1]+'</button>'}).join('')+'</div>'}
 function renderSettings(){
-  var h=hd('الإعدادات');
-  h+='<label class="auto" style="margin:8px 0 0"><input type="checkbox" id="snd"'+(S.sound?' checked':'')+'><span>صوت الأزرار</span></label>';
-  h+='<div class="sec"><div class="sh"><b>أسماء وألوان الألعاب</b></div>'
-   +games.map(function(g,i){
-     return '<div class="set"><input class="sn" data-i="'+i+'" maxlength="24" value="'+esc(g.n)+'" aria-label="اسم اللعبة '+(i+1)+'"><div class="sws">'
-      +'<button class="sw def" data-i="'+i+'" data-c="" aria-label="اللون الأصلي">↺</button>'
-      +SW.map(function(c){return '<button class="sw'+(g.c===c?' on':'')+'" data-i="'+i+'" data-c="'+c+'" style="background:'+c+'" aria-label="لون"></button>'}).join('')
-      +'</div></div>';
-   }).join('')+'</div>';
+  var h=hd('الإعدادات')+'<p class="hint" style="margin:0 0 12px">عدّل على مزاجك، وبيتحفظ على موبايلك.</p>';
+  var homeB='<label class="lbl2">عنوان الصفحة</label><input id="sTitle" maxlength="24" value="'+esc(S.title||'ركن الألعاب')+'"><label class="lbl2" style="margin-top:8px">السطر الصغير</label><input id="sTag" maxlength="40" value="'+esc(S.tag||'ألعاب جماعية للموبايل')+'">';
+  var gamesB=games.map(function(g,i){
+    return '<div class="gs"><div class="gh"><span class="gn">'+(i+1)+'</span><input class="sn" data-i="'+i+'" maxlength="24" value="'+esc(g.n)+'" aria-label="اسم اللعبة '+(i+1)+'"></div><input class="sd" data-i="'+i+'" maxlength="40" value="'+esc(g.d||'')+'" placeholder="وصف قصير" aria-label="وصف اللعبة '+(i+1)+'"><label class="auto" style="margin:6px 0 0"><input type="checkbox" class="sh2" data-i="'+i+'"'+(S.hidden[i]?'':' checked')+'><span>ظاهرة في الصفحة الرئيسية</span></label></div>';
+  }).join('');
+  var soundB='<label class="auto" style="margin:0 0 10px"><input type="checkbox" id="snd"'+(S.sound?' checked':'')+'><span>صوت الأزرار</span></label>'
+    +'<label class="lbl2">مستوى الصوت</label><input type="range" id="vol" min="20" max="200" value="'+S.vol+'">'
+    +'<label class="lbl2" style="margin-top:12px">قفل الكشف (الغمازة وامبوستر)</label>'+segHtml('lock',[[0,'من غير'],[1,'دقيقة'],[2,'دقيقتين'],[3,'3'],[5,'5']],S.lock)
+    +'<label class="lbl2" style="margin-top:12px">هدف النقاط في كازينو الألعاب</label>'+segHtml('target',[[5,'5'],[10,'10'],[15,'15'],[20,'20']],S.target);
   var opts=LG.map(function(l,k){return '<option value="'+k+'">'+l.n+'</option>'}).join('');
-  h+='<div class="sec"><div class="sh"><b>ضيف لاعب (اعرف اللاعب)</b></div>'
-   +'<input id="pn" maxlength="30" placeholder="اسم اللاعب" autocomplete="off"><div class="two"><input id="pc" maxlength="30" placeholder="النادي" autocomplete="off"><select id="pl" aria-label="الدوري">'+opts+'</select></div>'
-   +'<button class="btn full" id="padd">إضافة لاعب</button>'
-   +(S.players.length?'<ul class="list" style="margin-top:10px">'+S.players.map(function(p,i){return '<li><span class="nm">'+esc(p.n)+' <small class="oc">'+esc(p.c)+'</small></span><button class="del" data-i="'+i+'" data-k="p">حذف</button></li>'}).join('')+'</ul>':'')
-   +'</div>';
   var copts=CATS.map(function(c,k){return '<option value="'+k+'">'+c.e+' '+c.n+'</option>'}).join('');
-  h+='<div class="sec"><div class="sh"><b>ضيف كلمة (امبوستر)</b></div>'
-   +'<select id="wc" aria-label="الفئة">'+copts+'</select><div class="row" style="margin-top:8px"><input id="ww" maxlength="30" placeholder="الكلمة" autocomplete="off"><button class="btn" id="wadd">إضافة</button></div>'
-   +(S.words.length?'<ul class="list" style="margin-top:10px">'+S.words.map(function(w,i){return '<li><span class="nm">'+esc(w.w)+' <small class="oc">'+esc(CATS[w.cat]?CATS[w.cat].n:'')+'</small></span><button class="del" data-i="'+i+'" data-k="w">حذف</button></li>'}).join('')+'</ul>':'')
-   +'</div>';
-  h+='<div class="sec">'+(ST.confirm
-   ?'<p class="hint" style="margin-bottom:8px">ده هيمسح كل تعديلاتك: الأسماء والألوان واللاعيبة والكلمات اللي ضفتها. متأكد؟</p><div class="btns"><button class="btn" id="rok">أيوه، رجّع</button><button class="btn alt" id="rno">لأ</button></div>'
-   :'<button class="btn alt full" id="rask">↺ رجّع الوضع الافتراضي</button>')+'</div>';
+  var li=function(arr,k,f){return arr.length?'<ul class="list" style="margin-top:10px">'+arr.map(function(x,i){return '<li><span class="nm">'+f(x)+'</span><button class="del" data-i="'+i+'" data-k="'+k+'">حذف</button></li>'}).join('')+'</ul>':''};
+  var listB='<label class="lbl2">ضيف لاعب (اعرف اللاعب)</label><input id="pn" maxlength="30" placeholder="اسم اللاعب" autocomplete="off"><div class="two"><input id="pc" maxlength="30" placeholder="النادي" autocomplete="off"><select id="pl" aria-label="الدوري">'+opts+'</select></div><button class="btn full" id="padd" style="margin-top:8px">إضافة لاعب</button>'
+    +li(S.players,'p',function(p){return esc(p.n)+' <small class="oc">'+esc(p.c)+'</small>'})
+    +'<label class="lbl2" style="margin-top:16px">ضيف كلمة (امبوستر)</label><select id="wc" aria-label="الفئة">'+copts+'</select><div class="row" style="margin-top:8px"><input id="ww" maxlength="30" placeholder="الكلمة" autocomplete="off"><button class="btn" id="wadd">إضافة</button></div>'
+    +li(S.words,'w',function(w){return esc(w.w)+' <small class="oc">'+esc(CATS[w.cat]?CATS[w.cat].n:'')+'</small>'});
+  var qB='<input id="qq" maxlength="120" placeholder="السؤال" autocomplete="off"><input id="qa" maxlength="60" placeholder="الإجابة الصح" autocomplete="off" style="margin-top:8px"><input id="qo" maxlength="160" placeholder="3 اختيارات غلط بفاصلة (اختياري)" autocomplete="off" style="margin-top:8px"><button class="btn full" id="qadd" style="margin-top:8px">إضافة سؤال</button><p class="hint">بيدخل في نوع "معلومات عامة". لو الإجابة رقم والاختيارات فاضية، بتتعمل اختيارات قريبة.</p>'
+    +li(S.qs,'q',function(x){return esc(x.q)+' <small class="oc">'+esc(x.a)+'</small>'});
+  var backB='<label class="lbl2">نسخ إعداداتك</label><textarea id="exp" readonly rows="3">'+esc(JSON.stringify(S))+'</textarea><button class="btn alt full" id="expc" style="margin-top:8px">نسخ</button>'
+    +'<label class="lbl2" style="margin-top:14px">لصق إعدادات</label><textarea id="imp" rows="3" placeholder="الزق النص هنا"></textarea><button class="btn full" id="impa" style="margin-top:8px">تطبيق</button>'+(ST.msg?'<p class="hint" style="text-align:center">'+ST.msg+'</p>':'');
+  var resB=ST.confirm
+    ?'<p class="hint" style="margin-bottom:8px">ده هيمسح كل تعديلاتك. متأكد؟</p><div class="btns"><button class="btn" id="rok">أيوه، رجّع</button><button class="btn alt" id="rno">لأ</button></div>'
+    :'<button class="btn alt full" id="rask" style="margin-top:0">↺ رجّع الوضع الافتراضي</button>';
+  h+=sec('home','🏠','الصفحة الرئيسية','العنوان والسطر الصغير',homeB)
+   +sec('games','🎮','الألعاب','الاسم والوصف والإظهار',gamesB)
+   +sec('sound','🔊','الصوت والوقت','الصوت وقفل الكشف وهدف النقاط',soundB)
+   +sec('lists','👥','لاعيبة وكلمات',(S.players.length+S.words.length)+' إضافة',listB)
+   +sec('qs','❓','أسئلة الكازينو',S.qs.length+' سؤال من عندك',qB)
+   +sec('bk','💾','نسخة احتياطية','انقل إعداداتك لموبايل تاني',backB)
+   +sec('rs','↺','إعادة الضبط','ارجع لكل حاجة زي الأول',resB);
   stage.innerHTML=h;
-  q('snd').onchange=function(){S.sound=this.checked;saveS();beep(640,0.09)};
-  stage.querySelectorAll('.sn').forEach(function(e){e.oninput=function(){
-    var i=+e.dataset.i,v=e.value.trim();
-    S.names[i]=v||null;saveS();games[i].n=v||GAMES0[i].n;buildHome();
-  }});
-  stage.querySelectorAll('.sw').forEach(function(b){b.onclick=function(){
-    S.colors[+b.dataset.i]=b.dataset.c||null;saveS();applySettings();renderSettings();
-  }});
+  stage.querySelectorAll('.ah').forEach(function(b){b.onclick=function(){ST.open=ST.open===b.dataset.a?null:b.dataset.a;ST.msg='';ST.confirm=false;renderSettings()}});
+  var inp=function(id,fn){var e=q(id);if(e)e.oninput=fn};
+  inp('sTitle',function(){S.title=this.value.trim();saveS();applySettings()});
+  inp('sTag',function(){S.tag=this.value.trim();saveS();applySettings()});
+  stage.querySelectorAll('.sn').forEach(function(e){e.oninput=function(){var i=+e.dataset.i,v=e.value.trim();S.names[i]=v||null;saveS();applySettings()}});
+  stage.querySelectorAll('.sd').forEach(function(e){e.oninput=function(){var i=+e.dataset.i,v=e.value.trim();S.descs[i]=v||null;saveS();applySettings()}});
+  stage.querySelectorAll('.sh2').forEach(function(e){e.onchange=function(){S.hidden[+e.dataset.i]=!e.checked;saveS();applySettings()}});
+  if(q('snd'))q('snd').onchange=function(){S.sound=this.checked;saveS();beep(640,0.09)};
+  if(q('vol')){q('vol').oninput=function(){S.vol=+this.value;saveS()};q('vol').onchange=function(){beep(640,0.09)}}
+  stage.querySelectorAll('.seg').forEach(function(sg){sg.querySelectorAll('button').forEach(function(b){b.onclick=function(){S[sg.dataset.s]=+b.dataset.v;saveS();renderSettings()}})});
   on('padd',function(){
     var n=q('pn').value.trim(),c=q('pc').value.trim();
     if(!n){q('pn').focus();return}
     if(!c){q('pc').focus();return}
-    var exists=false;LG.forEach(function(l){l.t.forEach(function(x){if(x[1].indexOf(n)>-1)exists=true})});
-    if(!exists){S.players.push({n:n,c:c,l:+q('pl').value});saveS();applySettings()}
+    var ex=false;LG.forEach(function(l){l.t.forEach(function(x){if(x[1].indexOf(n)>-1)ex=true})});
+    if(!ex){S.players.push({n:n,c:c,l:+q('pl').value});saveS();applySettings()}
     renderSettings();
   });
   on('wadd',function(){
@@ -1032,12 +1087,24 @@ function renderSettings(){
     if(CATS[cat].w.indexOf(w)<0){S.words.push({cat:cat,w:w});saveS();applySettings()}
     renderSettings();
   });
+  on('qadd',function(){
+    var qq=q('qq').value.trim(),qa=q('qa').value.trim();
+    if(!qq){q('qq').focus();return}
+    if(!qa){q('qa').focus();return}
+    var o=q('qo').value.split(/[,،]/).map(function(x){return x.trim()}).filter(Boolean);
+    S.qs.push({q:qq,a:qa,o:o.length>=3?o.slice(0,3):null});saveS();renderSettings();
+  });
   stage.querySelectorAll('.del').forEach(function(b){b.onclick=function(){
-    (b.dataset.k==='p'?S.players:S.words).splice(+b.dataset.i,1);saveS();applySettings();renderSettings();
+    var k=b.dataset.k;(k==='p'?S.players:(k==='w'?S.words:S.qs)).splice(+b.dataset.i,1);saveS();applySettings();renderSettings();
   }});
+  on('expc',function(){var t=q('exp');t.select();try{navigator.clipboard.writeText(t.value);ST.msg='';}catch(e){try{document.execCommand('copy')}catch(e2){}}beep(640,0.09)});
+  on('impa',function(){
+    try{var r=JSON.parse(q('imp').value);S=defS();loadS(r);saveS();applySettings();ST.msg='تم تطبيق الإعدادات ✓'}catch(e){ST.msg='النص مش صالح، انسخه تاني كامل'}
+    renderSettings();
+  });
   on('rask',function(){ST.confirm=true;renderSettings()});
   on('rno',function(){ST.confirm=false;renderSettings()});
-  on('rok',function(){S={names:[],colors:[],players:[],words:[],sound:true};saveS();ST.confirm=false;applySettings();renderSettings()});
+  on('rok',function(){S=defS();saveS();ST.confirm=false;applySettings();renderSettings()});
 }
 q('gear').onclick=function(){
   stage.classList.remove('play');ST.confirm=false;
@@ -1053,7 +1120,7 @@ function beep(f,d){
     if(AC.state==='suspended')AC.resume();
     var t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();
     o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*0.8,t+d);
-    g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.05,t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+d);
+    g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.05*(S.vol/100),t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+d);
     o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+0.02);
   }catch(e){}
 }
